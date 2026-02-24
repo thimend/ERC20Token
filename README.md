@@ -46,8 +46,9 @@ ERC20Token/
 ├── README.md             # Este arquivo
 ├── script/               # Scripts de deploy
 │   └── Deploy.s.sol      # Script de deploy do token
-└── src/                  # Contratos Solidity
-    └── SimpleToken.sol  # Contrato do token ERC20
+    └── src/                  # Contratos Solidity
+        ├── SimpleToken.sol   # Contrato ERC20 basico
+        └── BMEToken.sol      # Contrato com mecanica Burn-Mint Equilibrium
 ```
 
 ## 📝 Contrato
@@ -66,6 +67,67 @@ Os parâmetros padrão no script de deploy são:
 
 Você pode modificar esses valores no arquivo `script/Deploy.s.sol`.
 
+## BMEToken (Burn-Mint Equilibrium)
+
+O `BMEToken` implementa um mecanismo de equilibrio entre inflacao e deflacao:
+
+- Burn proporcional em cada transferencia (`burnRateBps`)
+- Mint constante por epoch (`mintPerEpoch`)
+- Epoch baseado em blocos (`epochBlocks`)
+- Historico auditavel por epoch (`burnPerEpoch` e `txPerEpoch`)
+
+### Parametros iniciais do BMEToken
+
+- **Nome**: "BMEToken"
+- **Simbolo**: "BME"
+- **Burn rate**: 50 bps (0.5%)
+- **Mint por epoch**: 7 tokens (18 decimais)
+- **Epoch**: 5 blocos (aprox. 1 minuto com ~12s/bloco)
+- **Emissao aproximada**: 7 tokens/min, 420 tokens/hora, 10080 tokens/dia
+
+### Regra economica (configuracao atual)
+
+#### Emissao (Mint)
+
+- **Epoch**: 1 minuto
+- **Mint por epoch**: 7 tokens
+- **Total emitido por dia**: **10080 tokens/dia**
+- Formula: `7 * 60 * 24 = 10080`
+
+#### Queima (Burn)
+
+- **Taxa de queima**: `burnRateBps = 50` (**0,5%** por transferencia)
+- Para uma transferencia de valor `A`:
+  - `burn = A * 0,005`
+  - `valor_liquido = A - burn`
+- Queima diaria estimada:
+  - `burn_dia = volume_transacionado_dia * 0,005`
+
+#### Meta para ser neutro (Burn = Mint)
+
+- Equilibrio quando `burn_dia = mint_dia`
+- `volume_dia * 0,005 = 10080`
+- **Meta neutra de volume**: **2016000 tokens/dia**
+
+#### Fica deflacionario a partir de
+
+- Quando `burn_dia > mint_dia`
+- Portanto: **`volume_transacionado_dia > 2016000 tokens/dia`**
+
+Resumo:
+- **< 2016000/dia**: inflacionario
+- **= 2016000/dia**: neutro
+- **> 2016000/dia**: deflacionario
+
+### Exemplo de comportamento BME
+
+- **Alta atividade**: maior volume de transacoes gera mais burn e tende a tornar o token deflacionario.
+- **Baixa atividade**: burn menor que o mint por epoch tende a manter comportamento inflacionario.
+
+Ponto de equilibrio:
+
+`volume * (burnRateBps / 10000) = mintPerEpoch`
+
 ## 🔨 Compilação
 
 Para compilar o contrato:
@@ -80,6 +142,12 @@ Para executar os testes:
 
 ```bash
 forge test
+```
+
+Para testar somente o contrato BME:
+
+```bash
+forge test --match-path "test/*BME*.sol"
 ```
 
 ## 📤 Deploy na Sepolia
@@ -98,6 +166,19 @@ Para fazer o deploy real na rede Sepolia:
 
 ```bash
 forge script script/Deploy.s.sol:Deploy \
+  --rpc-url $SEPOLIA_RPC_URL \
+  --private-key $PRIVATE_KEY \
+  --broadcast \
+  --verify \
+  --etherscan-api-key $ETHERSCAN_API_KEY
+```
+
+### Deploy do BMEToken
+
+Para fazer deploy do contrato BME:
+
+```bash
+forge script script/DeployBMEToken.s.sol:DeployBMEToken \
   --rpc-url $SEPOLIA_RPC_URL \
   --private-key $PRIVATE_KEY \
   --broadcast \

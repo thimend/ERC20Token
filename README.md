@@ -209,6 +209,41 @@ forge script script/Deploy.s.sol:Deploy \
   --broadcast
 ```
 
+### 4. Deploy do CouponToken (token de cupom)
+
+Contrato: `CouponToken` — token ERC-20 burnável de cupom de desconto (mint só owner, redeem com estabelecimentos aprovados, pause/unpause).
+
+**Carregar variáveis do `.env` e publicar na Sepolia:**
+
+```bash
+export PRIVATE_KEY=$(grep '^PRIVATE_KEY=' .env | head -1 | cut -d= -f2-)
+export SEPOLIA_RPC_URL=$(grep '^SEPOLIA_RPC_URL=' .env | head -1 | cut -d= -f2-)
+forge script script/DeployCouponToken.s.sol \
+  --rpc-url "$SEPOLIA_RPC_URL" \
+  --private-key "$PRIVATE_KEY" \
+  --broadcast
+```
+
+**Com verificação no Etherscan** (preencha `ETHERSCAN_API_KEY` no `.env`):
+
+```bash
+export PRIVATE_KEY=$(grep '^PRIVATE_KEY=' .env | head -1 | cut -d= -f2-)
+export SEPOLIA_RPC_URL=$(grep '^SEPOLIA_RPC_URL=' .env | head -1 | cut -d= -f2-)
+export ETHERSCAN_API_KEY=$(grep '^ETHERSCAN_API_KEY=' .env | head -1 | cut -d= -f2-)
+forge script script/DeployCouponToken.s.sol \
+  --rpc-url "$SEPOLIA_RPC_URL" \
+  --private-key "$PRIVATE_KEY" \
+  --broadcast \
+  --verify \
+  --etherscan-api-key "$ETHERSCAN_API_KEY"
+```
+
+**RPCs alternativos** (se `https://rpc.sepolia.org` estiver indisponível, use no `.env`):
+
+- Alchemy: `https://eth-sepolia.g.alchemy.com/v2/<YOUR_API_KEY>`
+- Infura: `https://sepolia.infura.io/v3/<YOUR_PROJECT_ID>`
+- QuickNode: use a URL do seu endpoint Sepolia
+
 ## ✅ Verificação do Contrato no Etherscan
 
 Após o deploy, o contrato será automaticamente verificado se você usar a flag `--verify` e fornecer a `ETHERSCAN_API_KEY`.
